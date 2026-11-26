@@ -5,7 +5,7 @@ Run the files in number order in BigQuery to rebuild every result. Each file sta
 | File | What it does |
 | --- | --- |
 | `00_load_checks.sql` | Row counts for all 8 tables after loading |
-| `01_grain_checks.sql` | What one row means in each table |
+| `01_grain_checks.sql` | What one row means in each table is |
 | `02_orders_without_items.sql` | Orders with no items, and their status |
 | `03_order_status_checks.sql` | Statuses and milestone dates; defines a completed purchase |
 | `04_date_range.sql` | Full date range and the reliable window (Jan 2017 – Aug 2018) |
