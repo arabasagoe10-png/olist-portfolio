@@ -37,7 +37,7 @@ ORDER BY purchase_month;
 --           2016 and Sep-Oct 2018 are partial periods (349 orders excluded).
 
 
--- Share of orders by month, to see how much data a repeat window keeps
+-- Share of orders by month, to see what repeat window captures the most customers 
 -- WHERE runs before the window functions, so excluded months drop out of
 -- both the running total and the grand total.
 WITH monthly_orders AS (
