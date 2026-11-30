@@ -60,7 +60,8 @@ SELECT
   COUNT(DISTINCT CONCAT(order_id, '-', CAST(payment_sequential AS STRING))) AS distinct_payment_keys
 FROM Olist.order_payments;
 
--- Result: [record result here]
+-- Result: 103,886 rows | 99,440 distinct orders | 103,886 keys | 
+-- Finding: order_id + payment_sequential is unique (no duplicates).
 
 
 -- ---------------------------------------------------------------------
@@ -71,19 +72,54 @@ SELECT
   COUNT(DISTINCT product_id) AS distinct_products
 FROM Olist.products;
 
--- Result: [record result here]
+-- Result: 32,951 rows | 32,951 distinct products  
+-- Finding: product_id is issued per product.
+
+
 
 SELECT
   COUNT(*) AS total_rows,
   COUNT(DISTINCT seller_id) AS distinct_sellers
 FROM Olist.sellers;
 
--- Result: [record result here]
-
+-- Result: 3,095 rows | 3,095 distinct sellers
+-- Finding: seller_id is issued per seller.
 
 -- ---------------------------------------------------------------------
--- order_reviews: open check (DQ-11)
--- Test review_id and order_id SEPARATELY. A combined key hides both
--- kinds of duplicate.
+-- order_reviews: two kinds of duplicate (DQ-11)
+-- Test review_id and order_id SEPARATELY against the row count.
+-- A combined key (review_id + order_id) is unique even when both kinds
+-- of duplicate exist, so it would wrongly report "no duplicates".
+--   Type 1: one order with several reviews  -> order_id repeats
+--   Type 2: one review covering several orders -> review_id repeats
 -- ---------------------------------------------------------------------
--- [to do]
+SELECT
+  COUNT(*) AS total_rows,
+  COUNT(review_id) AS non_blank_review_ids,
+  COUNT(DISTINCT review_id) AS distinct_review_ids,
+  COUNT(DISTINCT order_id) AS distinct_orders
+FROM Olist.order_reviews;
+
+-- Result:
+-- total_rows  non_blank_review_ids  distinct_review_ids  distinct_orders
+--     99,224                99,224               98,410           98,673
+--
+-- Findings:
+--  * No blank review_ids (non_blank_review_ids = total_rows).
+--  * Type 1, orders with more than one review:
+--      99,224 - 98,673 = 551 extra rows where an order_id repeats.
+--      Matters when joining reviews to orders or customer table (Q4):
+--      a join would fan out and the order would have two scores.
+--  * Type 2, one review covering several orders:
+--      99,224 - 98,410 = 814 extra rows where a review_id repeats.
+--      Matters when counting reviews or analysing review text (Q5):
+--      the same review would be counted more than once.
+--  * Both figures are extra ROWS, so the number of orders / reviews
+--    involved is lower (an order with 3 reviews adds 2 extra rows).
+--  * Orders with no review: 99,441 - 98,673 = 768
+--    (assumes every order_id in order_reviews exists in orders).
+--
+-- Decision:
+--  * Type 1: [rule for keeping one review per order e.g. earliest/latest review - to decide]
+--  * Type 2: count reviews by distinct review_id; analyse text once
+--    per review_id.
